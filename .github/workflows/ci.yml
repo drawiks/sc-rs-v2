@@ -41,15 +41,11 @@ jobs:
             return "${PIPESTATUS[0]}"
           }
           run cargo fmt --all -- --check || status=$?
-          if [ "$status" -eq 0 ]; then
-            run cargo clippy --workspace --all-targets --all-features -- -D warnings || status=$?
-          fi
-          if [ "$status" -eq 0 ]; then
-            run cargo test --workspace --all-features || status=$?
-          fi
-          if [ "$status" -eq 0 ]; then
-            RUSTDOCFLAGS='-D warnings' run cargo doc --workspace --no-deps --all-features || status=$?
-          fi
+          run cargo clippy --workspace --all-targets --all-features -- -D warnings || status=$?
+          run cargo test --workspace --all-features || status=$?
+          RUSTDOCFLAGS='-D warnings' run cargo doc --workspace --no-deps --all-features || status=$?
+          cargo fmt --all
+          git diff --binary -- '*.rs' > rustfmt.patch
           exit "$status"
       - name: Publish failure log
         if: failure() && github.event_name != 'pull_request'
@@ -61,6 +57,8 @@ jobs:
           git fetch origin ci-diagnostics || true
           git checkout -B ci-diagnostics
           cp ci-output.log ci-diagnostics.log
+          cp rustfmt.patch ci-rustfmt.patch
           git add -f ci-diagnostics.log
+          git add -f ci-rustfmt.patch
           git commit -m "chore: capture ci diagnostics"
           git push -f origin ci-diagnostics
