@@ -54,11 +54,11 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin ci-diagnostics || true
-          git checkout -B ci-diagnostics
+          git checkout --orphan ci-diagnostics
+          git rm -rf --cached .
           cp ci-output.log ci-diagnostics.log
           cp rustfmt.patch ci-rustfmt.patch
           git add -f ci-diagnostics.log
           git add -f ci-rustfmt.patch
           git commit -m "chore: capture ci diagnostics"
-          git push -f origin ci-diagnostics
+          git push -f origin HEAD:refs/heads/ci-diagnostics
