@@ -56,8 +56,11 @@ impl DiscoveryConfig {
 }
 
 pub(crate) fn oauth_header(secret: &SecretString) -> Result<HeaderValue> {
-    let mut value = HeaderValue::from_str(&format!("OAuth {}", secret.expose()))
-        .map_err(|_| Error::InvalidHeader { name: "Authorization" })?;
+    let mut value = HeaderValue::from_str(&format!("OAuth {}", secret.expose())).map_err(|_| {
+        Error::InvalidHeader {
+            name: "Authorization",
+        }
+    })?;
     value.set_sensitive(true);
     Ok(value)
 }

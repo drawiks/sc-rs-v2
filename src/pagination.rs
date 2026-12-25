@@ -1,7 +1,7 @@
 use std::marker::PhantomData;
 
-use serde::de::DeserializeOwned;
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 
 use crate::client::Client;
 use crate::error::Result;

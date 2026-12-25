@@ -5,7 +5,7 @@ use std::time::Duration;
 use tokio::sync::{Mutex, RwLock};
 use url::Url;
 
-use crate::auth::{oauth_header, DiscoveryConfig, SecretString};
+use crate::auth::{DiscoveryConfig, SecretString, oauth_header};
 use crate::error::{Error, Result};
 
 const DEFAULT_BASE_URL: &str = "https://api-v2.soundcloud.com/";
@@ -167,8 +167,8 @@ impl ClientBuilder {
     }
 
     pub fn base_url(mut self, raw: impl AsRef<str>) -> Result<Self> {
-        let mut url = Url::parse(raw.as_ref())
-            .map_err(|_| Error::Config("invalid base URL".into()))?;
+        let mut url =
+            Url::parse(raw.as_ref()).map_err(|_| Error::Config("invalid base URL".into()))?;
         if !matches!(url.scheme(), "http" | "https")
             || !url.username().is_empty()
             || url.password().is_some()

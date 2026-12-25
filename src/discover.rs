@@ -28,6 +28,7 @@ pub(crate) async fn discover_client_id(
         let Ok((_, script)) = fetch_public(http, script_url, timeout, MAX_ASSET_BYTES).await else {
             continue;
         };
+        let script = String::from_utf8_lossy(&script);
         if let Some(client_id) = extract_client_id(&script) {
             return Ok(SecretString::new(client_id));
         }
@@ -72,7 +73,10 @@ async fn fetch_public(
         if status != StatusCode::OK {
             return Err(format!("public page returned HTTP {}", status.as_u16()));
         }
-        if response.content_length().is_some_and(|len| len > max_bytes as u64) {
+        if response
+            .content_length()
+            .is_some_and(|len| len > max_bytes as u64)
+        {
             return Err("public page is too large".into());
         }
         let body = response
@@ -169,7 +173,8 @@ fn script_src(tag: &str) -> Option<String> {
             value
         } else {
             let value_start = index;
-            while index < bytes.len() && !bytes[index].is_ascii_whitespace() && bytes[index] != b'>' {
+            while index < bytes.len() && !bytes[index].is_ascii_whitespace() && bytes[index] != b'>'
+            {
                 index += 1;
             }
             &tag[value_start..index]
@@ -243,7 +248,10 @@ mod tests {
         let urls = script_urls(html, &base);
         assert_eq!(urls.len(), 3);
         assert_eq!(urls[0].as_str(), "https://a-v2.sndcdn.com/assets/app.js");
-        assert_eq!(urls[1].as_str(), "https://soundcloud.com/assets/extra.js?x=1&amp;y=2");
+        assert_eq!(
+            urls[1].as_str(),
+            "https://soundcloud.com/assets/extra.js?x=1&amp;y=2"
+        );
         assert_eq!(urls[2].as_str(), "https://cdn.example/player.js");
     }
 }

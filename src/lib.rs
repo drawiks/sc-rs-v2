@@ -3,10 +3,12 @@
 #![forbid(unsafe_code)]
 
 mod auth;
+mod api;
 mod client;
 #[cfg(feature = "discover")]
 mod discover;
 pub mod error;
+pub mod models;
 pub mod pagination;
 mod transport;
 

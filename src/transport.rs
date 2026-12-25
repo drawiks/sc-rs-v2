@@ -5,7 +5,7 @@ use reqwest::{Method, StatusCode, Url};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::auth::{oauth_header, SecretString};
+use crate::auth::{SecretString, oauth_header};
 use crate::client::Client;
 use crate::error::{ApiError, Error, Result};
 
@@ -113,7 +113,8 @@ impl Client {
             .as_ref()
             .ok_or_else(|| Error::Config("client id discovery is not enabled".into()))?;
         let _guard = self.auth.refresh.lock().await;
-        let client_id = crate::discover::discover_client_id(&self.http, config, self.timeout).await?;
+        let client_id =
+            crate::discover::discover_client_id(&self.http, config, self.timeout).await?;
         *self.auth.client_id.write().await = Some(client_id);
         Ok(())
     }
@@ -200,9 +201,7 @@ impl Client {
         };
         for attempt in 0..=max_retries {
             match self.send_once(method, url.clone(), body).await {
-                Ok(response)
-                    if should_retry_status(response.status()) && attempt < max_retries =>
-                {
+                Ok(response) if should_retry_status(response.status()) && attempt < max_retries => {
                     let retry_after = parse_retry_after(response.headers());
                     drop(response);
                     self.wait_before_retry(attempt, retry_after).await;
@@ -248,9 +247,7 @@ impl Client {
             .retry
             .base_delay
             .saturating_mul(1u32 << attempt.min(20));
-        let delay = retry_after
-            .unwrap_or(exponential)
-            .min(self.retry.max_delay);
+        let delay = retry_after.unwrap_or(exponential).min(self.retry.max_delay);
         if !delay.is_zero() {
             tokio::time::sleep(delay).await;
         }
