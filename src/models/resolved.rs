@@ -1,15 +1,15 @@
-use serde::de::{self, Deserializer};
 use serde::Deserialize;
+use serde::de::{self, Deserializer};
 use serde_json::Value;
 
 use super::{Comment, Playlist, Track, User};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Resolved {
-    Track(Track),
-    Playlist(Playlist),
-    User(User),
-    Comment(Comment),
+    Track(Box<Track>),
+    Playlist(Box<Playlist>),
+    User(Box<User>),
+    Comment(Box<Comment>),
     Unknown(Value),
 }
 
@@ -26,16 +26,16 @@ impl<'de> Deserialize<'de> for Resolved {
             .to_ascii_lowercase();
         match kind.as_str() {
             "track" => serde_json::from_value(value)
-                .map(Self::Track)
+                .map(|value| Self::Track(Box::new(value)))
                 .map_err(de::Error::custom),
             "playlist" | "album" => serde_json::from_value(value)
-                .map(Self::Playlist)
+                .map(|value| Self::Playlist(Box::new(value)))
                 .map_err(de::Error::custom),
             "user" => serde_json::from_value(value)
-                .map(Self::User)
+                .map(|value| Self::User(Box::new(value)))
                 .map_err(de::Error::custom),
             "comment" => serde_json::from_value(value)
-                .map(Self::Comment)
+                .map(|value| Self::Comment(Box::new(value)))
                 .map_err(de::Error::custom),
             _ => Ok(Self::Unknown(value)),
         }

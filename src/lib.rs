@@ -2,8 +2,8 @@
 
 #![forbid(unsafe_code)]
 
-mod auth;
 mod api;
+mod auth;
 mod client;
 #[cfg(feature = "discover")]
 mod discover;
@@ -15,3 +15,8 @@ mod transport;
 pub use api::{ChartParams, CreatePlaylist, PageParams, PlaylistTrack, UpdatePlaylist};
 pub use client::{Client, ClientBuilder, RetryPolicy};
 pub use error::{ApiError, Error, Result};
+pub use models::{
+    Badges, Comment, CommentId, Conversation, DownloadInfo, Format, HistoryItem, LikeItem, Media,
+    Message, Playlist, PlaylistId, PublisherMetadata, Reposted, Resolved, StreamItem, Track,
+    TrackId, Transcoding, User, UserEmail, UserId, Visual, Visuals, WebProfile,
+};

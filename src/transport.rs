@@ -12,7 +12,6 @@ use crate::error::{ApiError, Error, Result};
 #[derive(Debug, Clone)]
 pub(crate) enum RequestBody {
     Json(Value),
-    Form(Vec<(String, String)>),
 }
 
 impl Client {
@@ -177,12 +176,12 @@ impl Client {
             let response = self
                 .send_with_retries(&method, signed_url, body.as_ref())
                 .await?;
-            if response.status() == StatusCode::UNAUTHORIZED && !refreshed {
-                if let Some(fresh) = self.refresh_if_stale(&client_id).await? {
-                    let _ = fresh;
-                    refreshed = true;
-                    continue;
-                }
+            if response.status() == StatusCode::UNAUTHORIZED
+                && !refreshed
+                && self.refresh_if_stale(&client_id).await?.is_some()
+            {
+                refreshed = true;
+                continue;
             }
             return Ok(response);
         }
@@ -235,7 +234,6 @@ impl Client {
         }
         match body {
             Some(RequestBody::Json(value)) => request.json(value),
-            Some(RequestBody::Form(fields)) => request.form(fields),
             None => request,
         }
         .send()
