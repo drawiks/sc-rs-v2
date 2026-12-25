@@ -2,9 +2,7 @@ use reqwest::{Method, Url};
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::models::{
-    Comment, DownloadInfo, Playlist, PlaylistId, Resolved, Track, TrackId, User,
-};
+use crate::models::{Comment, DownloadInfo, Playlist, PlaylistId, Resolved, Track, TrackId, User};
 use crate::pagination::{Page, Paginator};
 use crate::transport::RequestBody;
 
@@ -54,7 +52,10 @@ impl ChartParams {
 }
 
 impl Client {
-    pub(crate) fn paginate<T>(&self, mut url: Url) -> Paginator<'_, T> {
+    pub(crate) fn paginate<T>(&self, mut url: Url) -> Paginator<'_, T>
+    where
+        T: serde::de::DeserializeOwned,
+    {
         url.query_pairs_mut()
             .append_pair("linked_partitioning", "1");
         Paginator::new(self, url)
@@ -164,10 +165,7 @@ impl Client {
         Ok(self.paginate(url))
     }
 
-    pub async fn track_download_info(
-        &self,
-        id: impl Into<TrackId>,
-    ) -> Result<DownloadInfo> {
+    pub async fn track_download_info(&self, id: impl Into<TrackId>) -> Result<DownloadInfo> {
         self.require_oauth().await?;
         let id = id.into();
         let url = self.endpoint(&format!("/tracks/{id}/download"))?;
@@ -204,8 +202,13 @@ impl Client {
         self.require_oauth().await?;
         let url = self.endpoint("/playlists")?;
         let body = serde_json::json!({"playlist": request});
-        self.send_json(Method::POST, url, Some(RequestBody::Json(body)), "create playlist")
-            .await
+        self.send_json(
+            Method::POST,
+            url,
+            Some(RequestBody::Json(body)),
+            "create playlist",
+        )
+        .await
     }
 
     pub async fn update_playlist(
@@ -217,8 +220,13 @@ impl Client {
         let id = id.into();
         let url = self.endpoint(&format!("/playlists/{id}"))?;
         let body = serde_json::json!({"playlist": request});
-        self.send_json(Method::PUT, url, Some(RequestBody::Json(body)), "update playlist")
-            .await
+        self.send_json(
+            Method::PUT,
+            url,
+            Some(RequestBody::Json(body)),
+            "update playlist",
+        )
+        .await
     }
 
     pub async fn delete_playlist(&self, id: impl Into<PlaylistId>) -> Result<()> {
@@ -228,27 +236,15 @@ impl Client {
         self.send_empty(Method::DELETE, url, None).await
     }
 
-    pub fn search_all(
-        &self,
-        query: &str,
-        params: &PageParams,
-    ) -> Result<Paginator<'_, Resolved>> {
+    pub fn search_all(&self, query: &str, params: &PageParams) -> Result<Paginator<'_, Resolved>> {
         self.search("/search", query, params)
     }
 
-    pub fn search_tracks(
-        &self,
-        query: &str,
-        params: &PageParams,
-    ) -> Result<Paginator<'_, Track>> {
+    pub fn search_tracks(&self, query: &str, params: &PageParams) -> Result<Paginator<'_, Track>> {
         self.search("/search/tracks", query, params)
     }
 
-    pub fn search_users(
-        &self,
-        query: &str,
-        params: &PageParams,
-    ) -> Result<Paginator<'_, User>> {
+    pub fn search_users(&self, query: &str, params: &PageParams) -> Result<Paginator<'_, User>> {
         self.search("/search/users", query, params)
     }
 
@@ -329,7 +325,11 @@ pub struct CreatePlaylist {
 }
 
 impl CreatePlaylist {
-    pub fn new(title: impl Into<String>, sharing: impl Into<String>, tracks: Vec<PlaylistTrack>) -> Self {
+    pub fn new(
+        title: impl Into<String>,
+        sharing: impl Into<String>,
+        tracks: Vec<PlaylistTrack>,
+    ) -> Self {
         Self {
             title: title.into(),
             sharing: sharing.into(),
