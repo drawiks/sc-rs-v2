@@ -1,6 +1,4 @@
-use sc_rs_v2::{
-    Client, Error, Method, PageParams, Playlist, Resolved, RetryPolicy, UpdateTrack,
-};
+use sc_rs_v2::{Client, Error, Method, PageParams, Playlist, Resolved, RetryPolicy, UpdateTrack};
 use serde_json::{Value, json};
 use wiremock::matchers::{method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -104,7 +102,10 @@ async fn raw_requests_reject_paths_outside_the_api_base() {
             .raw_request(Method::GET, path, &[], None)
             .await
             .unwrap_err();
-        assert!(matches!(error, Error::Config(_)), "path {path:?}: {error:?}");
+        assert!(
+            matches!(error, Error::Config(_)),
+            "path {path:?}: {error:?}"
+        );
     }
     assert!(
         server

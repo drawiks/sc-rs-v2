@@ -122,9 +122,7 @@ impl HlsPlaylist {
                     language: attrs.get("LANGUAGE").map(str::to_owned),
                     uri,
                     default: attrs.get("DEFAULT").is_some_and(|value| value == "YES"),
-                    autoselect: attrs
-                        .get("AUTOSELECT")
-                        .is_some_and(|value| value == "YES"),
+                    autoselect: attrs.get("AUTOSELECT").is_some_and(|value| value == "YES"),
                 });
                 continue;
             }
@@ -145,7 +143,10 @@ impl HlsPlaylist {
                     byterange: pending_byterange.take(),
                 });
             } else {
-                return Err(invalid(index, "URI is not preceded by a segment or variant tag"));
+                return Err(invalid(
+                    index,
+                    "URI is not preceded by a segment or variant tag",
+                ));
             }
         }
         if !saw_header {
@@ -282,7 +283,10 @@ fn resolve_uri(base_url: &Url, raw: &str, line: usize) -> Result<Url> {
         || !url.username().is_empty()
         || url.password().is_some()
     {
-        return Err(invalid(line, "playlist URI must use http(s) without credentials"));
+        return Err(invalid(
+            line,
+            "playlist URI must use http(s) without credentials",
+        ));
     }
     Ok(url)
 }
@@ -295,7 +299,10 @@ fn parse_u64(input: &str, line: usize, name: &str) -> Result<u64> {
 }
 
 fn invalid(line: usize, message: &str) -> Error {
-    Error::Media(format!("invalid HLS playlist at line {}: {message}", line + 1))
+    Error::Media(format!(
+        "invalid HLS playlist at line {}: {message}",
+        line + 1
+    ))
 }
 
 #[cfg(test)]
@@ -341,7 +348,10 @@ seg-44.m4s
             key.uri.as_ref().unwrap().as_str(),
             "https://cf-hls-media.example/signed/key.bin"
         );
-        assert_eq!(key.iv.as_deref(), Some("0x00000000000000000000000000000001"));
+        assert_eq!(
+            key.iv.as_deref(),
+            Some("0x00000000000000000000000000000001")
+        );
         let map = playlist.segments[0].map.as_ref().unwrap();
         assert_eq!(map.byterange.as_deref(), Some("720@0"));
         assert!(playlist.segments[2].key.is_none());
@@ -368,7 +378,10 @@ low.m3u8
         );
         assert_eq!(playlist.variants.len(), 2);
         assert_eq!(playlist.variants[0].average_bandwidth, Some(192_000));
-        assert_eq!(playlist.variants[0].codecs.as_deref(), Some("mp4a.40.2,mp4a.40.5"));
+        assert_eq!(
+            playlist.variants[0].codecs.as_deref(),
+            Some("mp4a.40.2,mp4a.40.5")
+        );
         assert_eq!(playlist.variants[0].audio.as_deref(), Some("audio"));
         assert_eq!(
             playlist.variants[1].uri.as_str(),
@@ -384,6 +397,12 @@ low.m3u8
         assert!(HlsPlaylist::parse("#EXTM3U\n#EXTINF:oops,\nseg.ts", &base).is_err());
         assert!(HlsPlaylist::parse("#EXTM3U\nseg.ts", &base).is_err());
         assert!(HlsPlaylist::parse("#EXTM3U\n#EXTINF:1,\nfile:///etc/passwd", &base).is_err());
-        assert!(HlsPlaylist::parse("#EXTM3U\n#EXT-X-STREAM-INF:CODECS=\"mp4a\"\nlow.m3u8", &base).is_err());
+        assert!(
+            HlsPlaylist::parse(
+                "#EXTM3U\n#EXT-X-STREAM-INF:CODECS=\"mp4a\"\nlow.m3u8",
+                &base
+            )
+            .is_err()
+        );
     }
 }

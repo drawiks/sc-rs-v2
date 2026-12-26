@@ -13,7 +13,7 @@ fn browser_script(id: &str) -> String {
     format!("window.__sc={{\"client_id\":\"{id}\",\"env\":\"production\"}};")
 }
 
-async fn mount_page(server: &MockServer, script_body: String, scripts: usize) {
+async fn mount_page(server: &MockServer, script_body: String, scripts: u64) {
     Mock::given(method("GET"))
         .and(path("/"))
         .respond_with(ResponseTemplate::new(200).set_body_string(format!(
@@ -59,10 +59,19 @@ async fn discovers_client_id_without_sending_credentials_to_public_pages() {
     assert_eq!(requests.len(), 3);
     for public_request in &requests[..2] {
         assert!(public_request.headers.get("authorization").is_none());
-        assert!(!public_request.url.query_pairs().any(|(key, _)| key == "client_id"));
+        assert!(
+            !public_request
+                .url
+                .query_pairs()
+                .any(|(key, _)| key == "client_id")
+        );
     }
     assert_eq!(
-        requests[2].url.query_pairs().filter(|(k, _)| k == "client_id").count(),
+        requests[2]
+            .url
+            .query_pairs()
+            .filter(|(k, _)| k == "client_id")
+            .count(),
         1
     );
 }

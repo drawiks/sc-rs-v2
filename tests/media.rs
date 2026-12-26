@@ -115,7 +115,11 @@ async fn resolves_transcoding_and_streams_via_cdn_without_credentials() {
             .query_pairs()
             .map(|(key, value)| (key.into_owned(), value.into_owned()))
             .collect();
-        assert!(!query.iter().any(|(key, _)| key == "client_id" || key == "oauth_token"));
+        assert!(
+            !query
+                .iter()
+                .any(|(key, _)| key == "client_id" || key == "oauth_token")
+        );
     }
 }
 
@@ -192,10 +196,16 @@ async fn empty_transcoding_and_unsafe_media_urls_are_rejected() {
         .build()
         .unwrap();
     assert!(matches!(
-        client.resolve_transcoding(&transcoding(String::new())).await,
+        client
+            .resolve_transcoding(&transcoding(String::new()))
+            .await,
         Err(Error::Media(_))
     ));
-    for url in ["file:///etc/passwd", "ftp://example.test/a", "https://u:p@example.test/a"] {
+    for url in [
+        "file:///etc/passwd",
+        "ftp://example.test/a",
+        "https://u:p@example.test/a",
+    ] {
         assert!(matches!(client.open_url(url).await, Err(Error::Media(_))));
     }
     assert!(

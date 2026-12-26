@@ -91,7 +91,6 @@ impl Client {
         params.apply(&mut url);
         Ok(self.paginate(url))
     }
-
 }
 
 fn validate_urn(urn: &str) -> Result<()> {

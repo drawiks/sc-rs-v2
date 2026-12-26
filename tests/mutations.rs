@@ -195,10 +195,7 @@ async fn preferences_reposts_and_history_hit_their_routes() {
     client.unrepost_track(track).await.unwrap();
     client.repost_playlist(playlist).await.unwrap();
     client.unrepost_playlist(playlist).await.unwrap();
-    client
-        .record_play("soundcloud:tracks:5")
-        .await
-        .unwrap();
+    client.record_play("soundcloud:tracks:5").await.unwrap();
     client.clear_history().await.unwrap();
     server.verify().await;
 
@@ -234,7 +231,14 @@ async fn preferences_reposts_and_history_hit_their_routes() {
     );
     for request in &requests {
         assert!(request.headers.contains_key("authorization"));
-        assert_eq!(request.url.query_pairs().filter(|(k, _)| k == "client_id").count(), 1);
+        assert_eq!(
+            request
+                .url
+                .query_pairs()
+                .filter(|(k, _)| k == "client_id")
+                .count(),
+            1
+        );
     }
 }
 

@@ -89,9 +89,7 @@ impl Client {
         playlist_id: PlaylistId,
     ) -> Result<()> {
         self.require_oauth().await?;
-        let url = self.endpoint(&format!(
-            "/users/{user_id}/playlist_likes/{playlist_id}"
-        ))?;
+        let url = self.endpoint(&format!("/users/{user_id}/playlist_likes/{playlist_id}"))?;
         self.send_empty(method, url, None).await
     }
 
