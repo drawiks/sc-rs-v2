@@ -6,9 +6,12 @@ rust-version = "1.101"
 license = "MIT"
 description = "Async Rust client for SoundCloud's internal v2 API"
 repository = "https://github.com/drawiks/sc-rs-v2"
+homepage = "https://github.com/drawiks/sc-rs-v2"
 readme = "README.md"
 keywords = ["soundcloud", "api", "client", "music"]
 categories = ["api-bindings", "asynchronous"]
+authors = ["drawiks <147206917+drawiks@users.noreply.github.com>"]
+edition = "2024"
 
 [dependencies]
 bytes = "1"
