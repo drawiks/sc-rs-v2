@@ -196,7 +196,15 @@ pub(crate) fn extract_client_id(script: &str) -> Option<String> {
         }
         let mut rest = &script[index + "client_id".len()..];
         rest = rest.trim_start();
-        rest = rest.strip_prefix(':')?.trim_start();
+        rest = rest
+            .strip_prefix('"')
+            .or_else(|| rest.strip_prefix('\''))
+            .unwrap_or(rest);
+        rest = rest.trim_start();
+        let Some(stripped) = rest.strip_prefix(':') else {
+            continue;
+        };
+        rest = stripped.trim_start();
         let quote = rest.chars().next()?;
         if !matches!(quote, '"' | '\'') {
             continue;
@@ -220,6 +228,12 @@ mod tests {
     #[test]
     fn extracts_literal() {
         let script = format!("var config={{client_id:\"{CLIENT_ID}\",env:\"prod\"}};");
+        assert_eq!(extract_client_id(&script).as_deref(), Some(CLIENT_ID));
+    }
+
+    #[test]
+    fn extracts_quoted_key_literal() {
+        let script = format!("{{\"client_id\":\"{CLIENT_ID}\"}}");
         assert_eq!(extract_client_id(&script).as_deref(), Some(CLIENT_ID));
     }
 
