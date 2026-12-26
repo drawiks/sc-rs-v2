@@ -90,6 +90,15 @@ impl Client {
         self.user_page(&format!("/users/{id}/likes"), params)
     }
 
+    pub fn user_track_likes(
+        &self,
+        id: impl Into<UserId>,
+        params: &PageParams,
+    ) -> Result<Paginator<'_, LikeItem>> {
+        let id = id.into();
+        self.user_page(&format!("/users/{id}/track_likes"), params)
+    }
+
     pub fn user_comments(
         &self,
         id: impl Into<UserId>,

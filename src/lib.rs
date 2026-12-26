@@ -15,7 +15,9 @@ pub mod models;
 pub mod pagination;
 mod transport;
 
-pub use api::{ChartParams, CreatePlaylist, PageParams, PlaylistTrack, UpdatePlaylist};
+pub use api::{
+    ChartParams, CreatePlaylist, PageParams, PlaylistTrack, UpdatePlaylist, UpdateTrack,
+};
 pub use client::{Client, ClientBuilder, RetryPolicy};
 pub use error::{ApiError, Error, Result};
 #[cfg(feature = "media")]
@@ -25,3 +27,4 @@ pub use models::{
     Message, Playlist, PlaylistId, PublisherMetadata, Reposted, Resolved, StreamItem, Track,
     TrackId, Transcoding, User, UserEmail, UserId, Visual, Visuals, WebProfile,
 };
+pub use reqwest::Method;

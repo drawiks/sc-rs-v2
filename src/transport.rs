@@ -91,6 +91,56 @@ impl Client {
         }
     }
 
+    /// Sends a JSON request to an API-v2 path that does not have a typed wrapper yet.
+    ///
+    /// `path` must be relative to the API root, without a query string or fragment.
+    /// `client_id` and the configured OAuth token are added by the transport.
+    pub async fn raw_request(
+        &self,
+        method: Method,
+        path: &str,
+        query: &[(&str, &str)],
+        body: Option<Value>,
+    ) -> Result<Value> {
+        let relative = path.trim_start_matches('/');
+        if relative.is_empty()
+            || path.starts_with("//")
+            || relative.contains("://")
+            || relative.contains('\\')
+            || relative.contains('?')
+            || relative.contains('#')
+            || relative
+                .split('/')
+                .any(|segment| segment == ".." || segment == "." || segment.is_empty())
+        {
+            return Err(Error::Config(
+                "raw API path must be a relative path without empty segments, query or fragment"
+                    .into(),
+            ));
+        }
+        let mut url = self.endpoint(relative)?;
+        if url.origin() != self.base_url.origin() || !url.path().starts_with(self.base_url.path()) {
+            return Err(Error::UntrustedUrl {
+                host: url.host_str().unwrap_or_default().to_owned(),
+            });
+        }
+        url.query_pairs_mut().extend_pairs(query);
+        let body = body.map(RequestBody::Json);
+        let response = self.send_authenticated(method, url, body).await?;
+        let status = response.status();
+        let bytes = response.bytes().await.map_err(Error::transport)?;
+        if !status.is_success() {
+            return Err(Error::Api(ApiError::from_response(status, &bytes)));
+        }
+        if bytes.is_empty() {
+            return Ok(Value::Null);
+        }
+        serde_json::from_slice(&bytes).map_err(|source| Error::Decode {
+            context: "raw response",
+            source,
+        })
+    }
+
     pub(crate) async fn ensure_client_id(&self) -> Result<SecretString> {
         if let Some(client_id) = self.auth.client_id.read().await.clone() {
             return Ok(client_id);

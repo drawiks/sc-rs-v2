@@ -4,7 +4,7 @@ use url::Url;
 
 use crate::error::{Error, Result};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct HlsPlaylist {
     pub variants: Vec<HlsVariant>,
     pub media: Vec<HlsMedia>,
