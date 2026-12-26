@@ -25,7 +25,10 @@ fn pkce_matches_the_rfc_vector_and_builds_the_authorization_url() {
     let url = flow
         .authorization_url(CLIENT_ID, "myapp://soundcloud/callback")
         .unwrap();
-    assert_eq!(url.origin().ascii_serialization(), "https://secure.soundcloud.com");
+    assert_eq!(
+        url.origin().ascii_serialization(),
+        "https://secure.soundcloud.com"
+    );
     assert_eq!(url.path(), "/authorize");
     let query: std::collections::HashMap<_, _> = url.query_pairs().into_owned().collect();
     assert_eq!(query["client_id"], CLIENT_ID);
@@ -130,12 +133,9 @@ async fn refresh_and_client_credentials_use_their_required_flows() {
     assert_eq!(token.access_token(), "fresh-access");
     assert_eq!(token.refresh_token(), Some("fresh-refresh"));
 
-    let app = OfficialOAuth::with_token_url(
-        format!("{}/client", server.uri()),
-        CLIENT_ID,
-        CLIENT_SECRET,
-    )
-    .unwrap();
+    let app =
+        OfficialOAuth::with_token_url(format!("{}/client", server.uri()), CLIENT_ID, CLIENT_SECRET)
+            .unwrap();
     let token = app.client_credentials().await.unwrap();
     assert_eq!(token.access_token(), "app-access");
     assert_eq!(token.refresh_token(), None);
@@ -171,12 +171,9 @@ async fn oauth_errors_are_redacted_and_typed() {
         .expect(1)
         .mount(&server)
         .await;
-    let oauth = OfficialOAuth::with_token_url(
-        format!("{}/token", server.uri()),
-        CLIENT_ID,
-        CLIENT_SECRET,
-    )
-    .unwrap();
+    let oauth =
+        OfficialOAuth::with_token_url(format!("{}/token", server.uri()), CLIENT_ID, CLIENT_SECRET)
+            .unwrap();
     let debug = format!("{oauth:?}");
     assert!(!debug.contains(CLIENT_ID));
     assert!(!debug.contains(CLIENT_SECRET));
@@ -185,10 +182,7 @@ async fn oauth_errors_are_redacted_and_typed() {
     let rendered = format!("{error} {error:?}");
     assert!(!rendered.contains(CLIENT_SECRET));
     assert!(!rendered.contains("bad-refresh-token"));
-    assert!(matches!(
-        oauth.refresh("").await,
-        Err(Error::Config(_))
-    ));
+    assert!(matches!(oauth.refresh("").await, Err(Error::Config(_))));
 }
 
 #[tokio::test]
@@ -253,7 +247,10 @@ async fn uploads_audio_as_multipart_with_the_official_token() {
         "Content-Type: audio/mpeg",
         "pretend-mp3-data",
     ] {
-        assert!(body.contains(expected), "missing {expected} in multipart body");
+        assert!(
+            body.contains(expected),
+            "missing {expected} in multipart body"
+        );
     }
 }
 
@@ -284,8 +281,6 @@ async fn upload_validates_local_input_and_surfaces_api_errors() {
         .await
         .unwrap_err();
     assert!(matches!(error, Error::Api(ref error) if error.is_unauthorized()));
-    assert!(
-        OfficialClient::with_upload_url("file:///tmp/upload", ACCESS_TOKEN).is_err()
-    );
+    assert!(OfficialClient::with_upload_url("file:///tmp/upload", ACCESS_TOKEN).is_err());
     assert!(OfficialClient::new(" ").is_err());
 }

@@ -255,11 +255,7 @@ impl OfficialOAuth {
             .await
     }
 
-    async fn token_request(
-        &self,
-        form: Vec<(&str, &str)>,
-        basic_auth: bool,
-    ) -> Result<TokenSet> {
+    async fn token_request(&self, form: Vec<(&str, &str)>, basic_auth: bool) -> Result<TokenSet> {
         let mut request = self
             .http
             .post(self.token_url.clone())
@@ -267,10 +263,8 @@ impl OfficialOAuth {
             .timeout(REQUEST_TIMEOUT)
             .form(&form);
         if basic_auth {
-            request = request.basic_auth(
-                self.client_id.expose(),
-                Some(self.client_secret.expose()),
-            );
+            request =
+                request.basic_auth(self.client_id.expose(), Some(self.client_secret.expose()));
         }
         let response = request.send().await.map_err(Error::transport)?;
         let status = response.status();
@@ -278,11 +272,10 @@ impl OfficialOAuth {
         if !status.is_success() {
             return Err(Error::Api(ApiError::from_response(status, &bytes)));
         }
-        let raw: RawTokenSet =
-            serde_json::from_slice(&bytes).map_err(|source| Error::Decode {
-                context: "OAuth token",
-                source,
-            })?;
+        let raw: RawTokenSet = serde_json::from_slice(&bytes).map_err(|source| Error::Decode {
+            context: "OAuth token",
+            source,
+        })?;
         if raw.access_token.trim().is_empty() {
             return Err(Error::Config(
                 "OAuth response contained an empty access token".into(),
@@ -444,7 +437,10 @@ impl OfficialClient {
             .http
             .post(self.upload_url.clone())
             .header(ACCEPT, "application/json")
-            .header(reqwest::header::AUTHORIZATION, oauth_header(&self.access_token)?)
+            .header(
+                reqwest::header::AUTHORIZATION,
+                oauth_header(&self.access_token)?,
+            )
             .multipart(form)
             .send()
             .await
