@@ -17,9 +17,7 @@ pub use ids::{CommentId, PlaylistId, TrackId, UserId};
 pub use message::{Conversation, Message};
 pub use playlist::Playlist;
 pub use resolved::Resolved;
-pub use track::{
-    Format, Media, PublisherMetadata, Track, Transcoding,
-};
+pub use track::{Format, Media, PublisherMetadata, Track, Transcoding};
 pub use user::{Badges, User, UserEmail, Visual, Visuals, WebProfile};
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

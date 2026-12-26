@@ -8,6 +8,9 @@ mod client;
 #[cfg(feature = "discover")]
 mod discover;
 pub mod error;
+pub mod hls;
+#[cfg(feature = "media")]
+mod media;
 pub mod models;
 pub mod pagination;
 mod transport;
@@ -15,6 +18,8 @@ mod transport;
 pub use api::{ChartParams, CreatePlaylist, PageParams, PlaylistTrack, UpdatePlaylist};
 pub use client::{Client, ClientBuilder, RetryPolicy};
 pub use error::{ApiError, Error, Result};
+#[cfg(feature = "media")]
+pub use media::{ByteStream, ResolvedStream};
 pub use models::{
     Badges, Comment, CommentId, Conversation, DownloadInfo, Format, HistoryItem, LikeItem, Media,
     Message, Playlist, PlaylistId, PublisherMetadata, Reposted, Resolved, StreamItem, Track,

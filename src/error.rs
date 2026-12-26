@@ -107,6 +107,8 @@ pub enum Error {
     Discovery(String),
     #[error("invalid {name} header value")]
     InvalidHeader { name: &'static str },
+    #[error("media error: {0}")]
+    Media(String),
 }
 
 impl Error {

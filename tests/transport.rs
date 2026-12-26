@@ -1,8 +1,6 @@
 use std::time::Duration;
 
-use sc_rs_v2::{
-    ApiError, Client, Error, PageParams, RetryPolicy, TrackId,
-};
+use sc_rs_v2::{ApiError, Client, Error, PageParams, RetryPolicy, TrackId};
 use serde_json::json;
 use wiremock::matchers::{header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -58,9 +56,7 @@ async fn sends_query_client_id_and_user_token() {
 
 #[tokio::test]
 async fn debug_output_redacts_credentials() {
-    let builder = Client::builder()
-        .client_id(CLIENT_ID)
-        .oauth_token(TOKEN);
+    let builder = Client::builder().client_id(CLIENT_ID).oauth_token(TOKEN);
     let builder_debug = format!("{builder:?}");
     let client = builder.build().unwrap();
     let client_debug = format!("{client:?}");
@@ -86,7 +82,11 @@ async fn invalid_configuration_is_rejected() {
         Err(Error::InvalidHeader { .. })
     ));
     assert!(Client::builder().base_url("ftp://example.test").is_err());
-    assert!(Client::builder().base_url("https://u:p@example.test").is_err());
+    assert!(
+        Client::builder()
+            .base_url("https://u:p@example.test")
+            .is_err()
+    );
     assert!(Client::builder().base_url("not a url").is_err());
 }
 
@@ -193,7 +193,13 @@ async fn decode_errors_name_the_context() {
         .await;
     let client = test_client(&server).await;
     let error = client.track(1u64).await.unwrap_err();
-    assert!(matches!(error, Error::Decode { context: "track", .. }));
+    assert!(matches!(
+        error,
+        Error::Decode {
+            context: "track",
+            ..
+        }
+    ));
     assert!(format!("{error}").contains("failed to decode track"));
 }
 
@@ -257,19 +263,27 @@ async fn batch_requests_validate_ids_and_use_comma_separated_query() {
     Mock::given(method("GET"))
         .and(path("/tracks"))
         .and(query_param("ids", "3,5"))
-        .respond_with(ResponseTemplate::new(200).set_body_json(json!([
-            track_json(3),
-            track_json(5)
-        ])))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(json!([track_json(3), track_json(5)])),
+        )
         .expect(1)
         .mount(&server)
         .await;
     let client = test_client(&server).await;
-    assert!(client.tracks(Vec::<TrackId>::new()).await.unwrap().is_empty());
+    assert!(
+        client
+            .tracks(Vec::<TrackId>::new())
+            .await
+            .unwrap()
+            .is_empty()
+    );
     let tracks = client.tracks([3u64, 5]).await.unwrap();
     assert_eq!(tracks.len(), 2);
     let too_many = (0..51).collect::<Vec<u64>>();
-    assert!(matches!(client.tracks(too_many).await, Err(Error::Config(_))));
+    assert!(matches!(
+        client.tracks(too_many).await,
+        Err(Error::Config(_))
+    ));
     server.verify().await;
 }
 
@@ -277,7 +291,7 @@ async fn batch_requests_validate_ids_and_use_comma_separated_query() {
 async fn pagination_uses_next_href_and_current_credentials() {
     let server = MockServer::start().await;
     let next = format!(
-        "{}/users/7/tracks?cursor=next-page&client_id=stale-id&linked_partitioning=1&limit=2",
+        "{}/users/7/tracks?cursor=next-page&client_id=stale-id",
         server.uri()
     );
     Mock::given(method("GET"))
@@ -329,7 +343,12 @@ async fn pagination_uses_next_href_and_current_credentials() {
         .map(|(_, value)| value.into_owned())
         .collect();
     assert_eq!(ids, [CLIENT_ID]);
-    assert!(!requests[1].url.query_pairs().any(|(k, v)| k == "client_id" && v == "stale-id"));
+    assert!(
+        !requests[1]
+            .url
+            .query_pairs()
+            .any(|(k, v)| k == "client_id" && v == "stale-id")
+    );
 }
 
 #[tokio::test]
@@ -352,9 +371,7 @@ async fn pagination_refuses_foreign_next_links() {
         .retry(RetryPolicy::none())
         .build()
         .unwrap();
-    let mut pages = client
-        .user_tracks(7u64, &PageParams::default())
-        .unwrap();
+    let mut pages = client.user_tracks(7u64, &PageParams::default()).unwrap();
     let error = pages.next_page().await.unwrap_err();
     assert!(matches!(error, Error::UntrustedUrl { ref host } if host == "evil.example"));
     server.verify().await;

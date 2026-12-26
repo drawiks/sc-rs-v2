@@ -1,4 +1,5 @@
 mod catalog;
+mod mutations;
 mod params;
 mod users;
 
