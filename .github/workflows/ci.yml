@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -19,7 +19,7 @@ env:
 
 jobs:
   rust:
-    name: Rust
+    name: Rust (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -28,40 +28,30 @@ jobs:
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
-      - name: Run checks
-        shell: bash
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --all-features --locked
+      - name: Documentation
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --workspace --no-deps --all-features --locked
+      - name: Feature combinations
         run: |
-          set -o pipefail
-          status=0
-          : > ci-output.log
-          run() {
-            echo "\$ $*"
-            echo "\$ $*" >> ci-output.log
-            "$@" 2>&1 | tee -a ci-output.log
-            return "${PIPESTATUS[0]}"
-          }
-          run cargo fmt --all -- --check || status=$?
-          run cargo clippy --workspace --all-targets --all-features -- -D warnings || status=$?
-          run cargo test --workspace --all-features || status=$?
-          RUSTDOCFLAGS='-D warnings' run cargo doc --workspace --no-deps --all-features || status=$?
-          cargo fmt --all
-          git diff --binary -- '*.rs' > rustfmt.patch
-          exit "$status"
-      - name: Publish diagnostics
-        if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan ci-diagnostics
-          git rm -rf --cached .
-          cp ci-output.log ci-diagnostics.log
-          cp rustfmt.patch ci-rustfmt.patch
-          cp Cargo.lock ci-Cargo.lock
-          git add -f ci-diagnostics.log
-          git add -f ci-rustfmt.patch
-          git add -f ci-Cargo.lock
-          git commit -m "chore: capture ci diagnostics"
-          git push -f origin HEAD:refs/heads/ci-diagnostics
+          cargo check --workspace --lib --no-default-features --locked
+          cargo check --workspace --lib --no-default-features --features discover --locked
+          cargo check --workspace --lib --no-default-features --features media --locked
+          cargo check --workspace --lib --no-default-features --features official --locked
+
+  windows:
+    name: Rust (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@1.101.0
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests
+        run: cargo test --workspace --all-features --locked
