@@ -1,4 +1,4 @@
-//! Async client for the API used by the SoundCloud web player.
+#![doc = include_str!("../README.md")]
 
 #![forbid(unsafe_code)]
 
