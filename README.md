@@ -18,8 +18,9 @@ sc-rs-v2 = { git = "https://github.com/drawiks/sc-rs-v2" }
 ```
 
 The MSRV is Rust 1.101. The default features are `discover` and `media`.
-`full` enables both explicitly. To use only your own credentials and skip
-the manifest parser helpers, disable default features:
+For every feature, including optional OAuth helpers and uploads through the
+official public API, use `features = ["full"]`. To use only your own
+credentials and skip network media and official API helpers:
 
 ```toml
 sc-rs-v2 = { git = "https://github.com/drawiks/sc-rs-v2", default-features = false }
@@ -91,6 +92,35 @@ client.clear_oauth_token().await;
 The crate does not implement password login, CAPTCHA handling or token
 persistence. Store tokens in your platform's secret storage.
 
+## Official API and uploads
+
+The private web API has no reliable upload flow implemented here. For uploading
+audio, enable the optional `official` feature and use the documented public API
+(`api.soundcloud.com`) with a registered application. These types are separate
+from `Client` because they use different hosts and OAuth 2.1 credentials.
+
+```no_run
+use sc_rs_v2::official::{OfficialClient, UploadTrack};
+
+# async fn run() -> Result<(), sc_rs_v2::Error> {
+// Token obtained through the official authorization-code + PKCE flow.
+let official = OfficialClient::new("official-access-token")?;
+let upload = UploadTrack::new("Demo", "demo.mp3", std::fs::read("demo.mp3").unwrap())
+    .artist("The Artist")
+    .genre("Ambient")
+    .content_type("audio/mpeg");
+let created = official.upload_track(&upload).await?;
+# let _ = created;
+# Ok(())
+# }
+```
+
+`OfficialOAuth` builds authorization URLs, exchanges codes, refreshes tokens
+and obtains client-credentials tokens. `UploadTrack` currently holds the audio
+in memory; for multi-gigabyte files read it in your application and reuse the
+official API directly. Uploads and token exchanges are never retried
+automatically.
+
 ## What is covered
 
 - **Catalog:** tracks and batch lookup, users, playlists and albums, comments,
@@ -106,6 +136,8 @@ persistence. Store tokens in your platform's secret storage.
 - **Escape hatch:** `Client::raw_request` reaches routes that do not have a
   typed wrapper yet while keeping authentication, URL validation, retries and
   errors in one place.
+- **Official API:** optional PKCE/OAuth helpers and multipart track upload for
+  applications registered with SoundCloud.
 
 See the [compatibility matrix](https://github.com/drawiks/sc-rs-v2/blob/main/docs/COMPATIBILITY.md)
 for individual methods, response models and limitations.

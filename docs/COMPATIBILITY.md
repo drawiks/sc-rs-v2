@@ -126,15 +126,36 @@ crate. Their presence in that bundle is not a compatibility guarantee.
   computed in the browser. Reproducing that signing scheme would amount to
   extracting client secrets and bypassing protection around the endpoint.
   The crate does not do that. Reading followers and followings is supported.
-- **Audio upload, artwork replacement, profile/password/email changes and
-  account deletion.** These are multi-step or signed flows outside the
-  library's scope. The official SoundCloud API is the supported route for
-  uploads when you have a registered application.
+- **Audio upload through the private web API, artwork replacement,
+  profile/password/email changes and account deletion.** These are multi-step
+  or signed flows. Uploads are supported separately through the optional
+  `official` module and `api.soundcloud.com` when you have a registered
+  application. Artwork replacement and account administration are not wrapped.
 - **Realtime features, ads, telemetry and payments.** No typed coverage.
 - **DRM, paid-tier restrictions, geo-blocking or private-content bypass.**
   Only resources available to the supplied account and region can be read.
-- **OAuth2.1 authorization-code flow for the public API.** The crate handles
-  an existing private-API OAuth token; it is not an OAuth server SDK.
+- **OAuth refresh for the private API.** The crate handles an existing
+  private-API OAuth token; it is not an OAuth server SDK.
+  `official::OfficialOAuth` is an optional client helper for the public API
+  only and does not make private-API tokens refreshable.
+
+## Official API (optional)
+
+The `official` feature is off by default. It adds:
+
+- `OfficialOAuth`: PKCE S256 flow generation, authorization URL, code exchange,
+  single-use refresh-token exchange, client-credentials token exchange and
+  redacted token storage.
+- `OfficialClient::upload_track`: multipart upload to the official `/tracks`
+  endpoint using `Authorization: OAuth <access token>`.
+- `UploadTrack`: title, optional artist/description/genre/tags/sharing,
+  filename, MIME type and in-memory audio bytes.
+
+These helpers were written against SoundCloud's public API guide and are
+covered by mock-server tests. They have not been exercised against a real
+registered application in this repository. The official API has its own rate
+limits, token lifetimes and upload constraints; consult SoundCloud's
+documentation before production use.
 
 ## Feature flags
 
@@ -142,7 +163,8 @@ crate. Their presence in that bundle is not a compatibility guarantee.
 |---|---|---|
 | `discover` | yes | `Client::discover`, `ClientBuilder::discover`, automatic refresh of a rotated client id |
 | `media` | yes | transcoding resolution, CDN byte streams, HLS fetching |
-| `full` | no | enables `discover` and `media` |
+| `official` | no | `official::OfficialOAuth` and `official::OfficialClient` for the documented public API and uploads |
+| `full` | no | enables `discover`, `media` and `official` |
 
 The HLS parser is always available as `sc_rs_v2::hls`. Without `media`, API
 metadata still includes `Track::media` and `Track::transcodings`; only network
