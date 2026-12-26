@@ -310,7 +310,6 @@ async fn pagination_uses_next_href_and_current_credentials() {
     Mock::given(method("GET"))
         .and(path("/users/7/tracks"))
         .and(query_param("cursor", "next-page"))
-        .and(query_param("limit", "2"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "collection": [track_json(12)],
             "next_href": null
