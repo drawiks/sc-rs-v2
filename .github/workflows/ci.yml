@@ -47,8 +47,9 @@ jobs:
           cargo fmt --all
           git diff --binary -- '*.rs' > rustfmt.patch
           exit "$status"
-      - name: Publish failure log
-        if: failure() && github.event_name != 'pull_request'
+      - name: Publish diagnostics
+        if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -58,7 +59,9 @@ jobs:
           git rm -rf --cached .
           cp ci-output.log ci-diagnostics.log
           cp rustfmt.patch ci-rustfmt.patch
+          cp Cargo.lock ci-Cargo.lock
           git add -f ci-diagnostics.log
           git add -f ci-rustfmt.patch
+          git add -f ci-Cargo.lock
           git commit -m "chore: capture ci diagnostics"
           git push -f origin HEAD:refs/heads/ci-diagnostics
