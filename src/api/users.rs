@@ -160,30 +160,33 @@ impl Client {
         self.user_page(&format!("/users/{id}/emails"), params)
     }
 
-    pub fn user_conversations(
+    pub async fn user_conversations(
         &self,
         id: impl Into<UserId>,
         params: &PageParams,
     ) -> Result<Paginator<'_, Conversation>> {
+        self.require_oauth().await?;
         let id = id.into();
         self.user_page(&format!("/users/{id}/conversations"), params)
     }
 
-    pub fn user_unread_conversations(
+    pub async fn user_unread_conversations(
         &self,
         id: impl Into<UserId>,
         params: &PageParams,
     ) -> Result<Paginator<'_, Conversation>> {
+        self.require_oauth().await?;
         let id = id.into();
         self.user_page(&format!("/users/{id}/conversations/unread"), params)
     }
 
-    pub fn user_conversation_messages(
+    pub async fn user_conversation_messages(
         &self,
         id: impl Into<UserId>,
         conversation_id: &str,
         params: &PageParams,
     ) -> Result<Paginator<'_, Message>> {
+        self.require_oauth().await?;
         let id = id.into();
         let conversation_id = encode_segment(conversation_id);
         self.user_page(

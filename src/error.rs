@@ -22,12 +22,26 @@ impl ApiError {
             code.as_i64()
                 .or_else(|| code.as_str().and_then(|code| code.parse().ok()))
         });
-        let message = value.as_ref().and_then(|value| {
+        let mut message = value.as_ref().and_then(|value| {
             ["message", "error", "status"]
                 .into_iter()
                 .find_map(|key| value.get(key).and_then(Value::as_str))
                 .map(str::to_owned)
         });
+        if let Some(description) = value
+            .as_ref()
+            .and_then(|value| value.get("error_description"))
+            .and_then(Value::as_str)
+            && !description.is_empty()
+        {
+            match &mut message {
+                Some(message) => {
+                    message.push_str(": ");
+                    message.push_str(description);
+                }
+                None => message = Some(description.to_owned()),
+            }
+        }
         let details = value
             .as_ref()
             .and_then(|value| value.get("errors"))

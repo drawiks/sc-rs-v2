@@ -272,6 +272,16 @@ async fn mutations_require_oauth_without_sending_requests() {
         client.track_download_info(5u64).await,
         Err(Error::AuthRequired)
     ));
+    assert!(matches!(
+        client.user_conversations(3u64, &Default::default()).await,
+        Err(Error::AuthRequired)
+    ));
+    assert!(matches!(
+        client
+            .user_conversation_messages(3u64, "thread", &Default::default())
+            .await,
+        Err(Error::AuthRequired)
+    ));
     assert!(
         server
             .received_requests()

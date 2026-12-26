@@ -179,6 +179,7 @@ async fn oauth_errors_are_redacted_and_typed() {
     assert!(!debug.contains(CLIENT_SECRET));
     let error = oauth.refresh("bad-refresh-token").await.unwrap_err();
     assert!(matches!(error, Error::Api(ref error) if error.status.as_u16() == 400));
+    assert!(error.to_string().contains("invalid_grant: code expired"));
     let rendered = format!("{error} {error:?}");
     assert!(!rendered.contains(CLIENT_SECRET));
     assert!(!rendered.contains("bad-refresh-token"));
