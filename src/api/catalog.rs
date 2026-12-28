@@ -5,7 +5,7 @@ use crate::error::{Error, Result};
 use crate::models::{
     ChartPage, Comment, DownloadInfo, Playlist, PlaylistId, Resolved, Track, TrackId, User,
 };
-use crate::pagination::{Page, Paginator};
+use crate::pagination::Paginator;
 use crate::transport::RequestBody;
 
 use super::PageParams;
