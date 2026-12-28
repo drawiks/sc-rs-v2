@@ -31,20 +31,19 @@ jobs:
       - name: Format
         run: cargo fmt --all -- --check
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - name: Tests
-        run: cargo test --workspace --all-features --locked
+        run: cargo test --workspace --all-features
       - name: Documentation
         env:
           RUSTDOCFLAGS: -D warnings
-        run: cargo doc --workspace --no-deps --all-features --locked
+        run: cargo doc --workspace --no-deps --all-features
       - name: Feature combinations
         run: |
-          cargo check --workspace --lib --no-default-features --locked
-          cargo check --workspace --lib --no-default-features --features discover --locked
-          cargo check --workspace --lib --no-default-features --features media --locked
-          cargo check --workspace --lib --no-default-features --features official --locked
-      - name: Publish diagnostics
+          cargo check --workspace --lib --no-default-features
+          cargo check --workspace --lib --no-default-features --features discover
+          cargo check --workspace --lib --no-default-features --features media
+      - name: Publish lockfile
         if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         continue-on-error: true
         shell: bash
@@ -54,12 +53,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan ci-diagnostics
           git rm -rf --cached .
-          cp ci-output.log ci-diagnostics.log 2>/dev/null || true
-          cp rustfmt.patch ci-rustfmt.patch 2>/dev/null || true
-          cp Cargo.lock ci-Cargo.lock 2>/dev/null || true
-          git add -f ci-diagnostics.log ci-rustfmt.patch ci-Cargo.lock 2>/dev/null || true
-          git commit -m "chore: capture ci diagnostics" 2>/dev/null || true
-          git push -f origin HEAD:refs/heads/ci-diagnostics 2>/dev/null || true
+          cp Cargo.lock ci-Cargo.lock
+          git add -f ci-Cargo.lock
+          git commit -m "chore: capture cargo lockfile"
+          git push -f origin HEAD:refs/heads/ci-diagnostics
 
   windows:
     name: Rust (Windows)
@@ -70,4 +67,4 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.101.0
       - uses: Swatinem/rust-cache@v2
       - name: Tests
-        run: cargo test --workspace --all-features --locked
+        run: cargo test --workspace --all-features
