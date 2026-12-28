@@ -505,9 +505,11 @@ Default retry behavior:
 - Only `GET` requests are retried.
 - `429`, `500`, `502`, `503` and `504` responses and transport failures are
   retried up to two times with exponential backoff.
-- `Retry-After` values in seconds are honoured, capped by
-  `RetryPolicy::max_delay`.
-- Mutations, token exchanges and uploads are never retried.
+- `Retry-After` values in seconds are honoured when they fit within
+  `RetryPolicy::max_delay`; if the server asks for longer, the response is
+  returned without retrying early.
+- Mutations are never retried automatically, including after a rotated
+  `client_id`.
 
 The retry policy, request timeout, connect timeout and underlying HTTP client
 builder are configurable:

@@ -61,6 +61,7 @@ pub(crate) struct AuthState {
     pub(crate) client_id: RwLock<Option<SecretString>>,
     pub(crate) oauth_token: RwLock<Option<SecretString>>,
     pub(crate) refresh: Mutex<()>,
+    pub(crate) checked_stale: RwLock<Option<SecretString>>,
     pub(crate) discovery: Option<DiscoveryConfig>,
 }
 
@@ -268,6 +269,7 @@ impl ClientBuilder {
                 client_id: RwLock::new(self.client_id),
                 oauth_token: RwLock::new(self.oauth_token),
                 refresh: Mutex::new(()),
+                checked_stale: RwLock::new(None),
                 discovery: self.discovery,
             }),
         })

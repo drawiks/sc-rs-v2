@@ -57,7 +57,7 @@ locally when no token is configured.
 ## Mutations
 
 All mutations require OAuth and return `Error::AuthRequired` without a token.
-None are retried automatically.
+None are retried automatically, including after a rotated `client_id`.
 
 | Operation | Methods | Coverage |
 |---|---|---|

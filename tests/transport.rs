@@ -258,6 +258,36 @@ async fn retries_idempotent_requests_but_not_others() {
 }
 
 #[tokio::test]
+async fn retry_after_beyond_budget_returns_the_response_without_retry() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/tracks/1"))
+        .respond_with(
+            ResponseTemplate::new(429)
+                .insert_header("retry-after", "60")
+                .set_body_json(json!({"message": "slow down"})),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    let client = Client::builder()
+        .base_url(server.uri())
+        .unwrap()
+        .client_id(CLIENT_ID)
+        .retry(
+            RetryPolicy::none()
+                .max_retries(1)
+                .base_delay(Duration::from_millis(1))
+                .max_delay(Duration::from_millis(5)),
+        )
+        .build()
+        .unwrap();
+    let error = client.track(1u64).await.unwrap_err();
+    assert!(matches!(error, Error::Api(ref error) if error.is_rate_limited()));
+    server.verify().await;
+}
+
+#[tokio::test]
 async fn batch_requests_validate_ids_and_use_comma_separated_query() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))

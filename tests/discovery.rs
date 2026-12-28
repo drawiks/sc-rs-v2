@@ -1,6 +1,6 @@
 #![cfg(feature = "discover")]
 
-use sc_rs_v2::{Client, Error, RetryPolicy};
+use sc_rs_v2::{Client, CreatePlaylist, Error, RetryPolicy};
 use serde_json::json;
 use wiremock::matchers::{method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -134,6 +134,64 @@ async fn same_client_id_on_401_is_not_retried() {
         .build()
         .unwrap();
     let error = client.track(1u64).await.unwrap_err();
+    assert!(matches!(error, Error::Api(ref error) if error.is_unauthorized()));
+    server.verify().await;
+}
+
+#[tokio::test]
+async fn concurrent_401_with_unchanged_client_id_discovers_once() {
+    let server = MockServer::start().await;
+    let id = "f".repeat(32);
+    mount_page(&server, browser_script(&id), 1).await;
+    Mock::given(method("GET"))
+        .and(path("/tracks/1"))
+        .and(query_param("client_id", id.clone()))
+        .respond_with(ResponseTemplate::new(401))
+        .expect(2)
+        .mount(&server)
+        .await;
+    let client = Client::builder()
+        .base_url(server.uri())
+        .unwrap()
+        .discovery_page(server.uri())
+        .unwrap()
+        .client_id(id)
+        .retry(RetryPolicy::none())
+        .build()
+        .unwrap();
+    let (first, second) = tokio::join!(client.track(1u64), client.track(1u64));
+    assert!(matches!(first, Err(Error::Api(ref error)) if error.is_unauthorized()));
+    assert!(matches!(second, Err(Error::Api(ref error)) if error.is_unauthorized()));
+    server.verify().await;
+}
+
+#[tokio::test]
+async fn mutations_are_not_replayed_after_client_id_rotation() {
+    let server = MockServer::start().await;
+    let old = "g".repeat(32);
+    let new = "h".repeat(32);
+    mount_page(&server, browser_script(&new), 0).await;
+    Mock::given(method("POST"))
+        .and(path("/playlists"))
+        .and(query_param("client_id", old.clone()))
+        .respond_with(ResponseTemplate::new(401))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let client = Client::builder()
+        .base_url(server.uri())
+        .unwrap()
+        .discovery_page(server.uri())
+        .unwrap()
+        .client_id(old)
+        .oauth_token("mutation-token")
+        .retry(RetryPolicy::none())
+        .build()
+        .unwrap();
+    let error = client
+        .create_playlist(&CreatePlaylist::new("Mix", "private", Vec::new()))
+        .await
+        .unwrap_err();
     assert!(matches!(error, Error::Api(ref error) if error.is_unauthorized()));
     server.verify().await;
 }

@@ -151,6 +151,7 @@ impl Client {
         }
         let client_id = self.discover_id().await?;
         *self.auth.client_id.write().await = Some(client_id.clone());
+        *self.auth.checked_stale.write().await = None;
         Ok(client_id)
     }
 
@@ -165,6 +166,7 @@ impl Client {
         let client_id =
             crate::discover::discover_client_id(&self.http, config, self.timeout).await?;
         *self.auth.client_id.write().await = Some(client_id);
+        *self.auth.checked_stale.write().await = None;
         Ok(())
     }
 
@@ -204,11 +206,16 @@ impl Client {
         {
             return Ok(Some(current));
         }
+        if self.auth.checked_stale.read().await.as_ref() == Some(stale) {
+            return Ok(None);
+        }
         let fresh = self.discover_id().await?;
-        *self.auth.client_id.write().await = Some(fresh.clone());
         if fresh != *stale {
+            *self.auth.client_id.write().await = Some(fresh.clone());
+            *self.auth.checked_stale.write().await = None;
             Ok(Some(fresh))
         } else {
+            *self.auth.checked_stale.write().await = Some(stale.clone());
             Ok(None)
         }
     }
@@ -228,6 +235,7 @@ impl Client {
                 .await?;
             if response.status() == StatusCode::UNAUTHORIZED
                 && !refreshed
+                && is_safe_method(&method)
                 && self.refresh_if_stale(&client_id).await?.is_some()
             {
                 refreshed = true;
@@ -252,6 +260,9 @@ impl Client {
             match self.send_once(method, url.clone(), body).await {
                 Ok(response) if should_retry_status(response.status()) && attempt < max_retries => {
                     let retry_after = parse_retry_after(response.headers());
+                    if retry_after.is_some_and(|delay| delay > self.retry.max_delay) {
+                        return Ok(response);
+                    }
                     drop(response);
                     self.wait_before_retry(attempt, retry_after).await;
                 }
@@ -295,7 +306,7 @@ impl Client {
             .retry
             .base_delay
             .saturating_mul(1u32 << attempt.min(20));
-        let delay = retry_after.unwrap_or(exponential).min(self.retry.max_delay);
+        let delay = retry_after.unwrap_or_else(|| exponential.min(self.retry.max_delay));
         if !delay.is_zero() {
             tokio::time::sleep(delay).await;
         }
@@ -327,6 +338,10 @@ fn should_retry_status(status: StatusCode) -> bool {
             | StatusCode::SERVICE_UNAVAILABLE
             | StatusCode::GATEWAY_TIMEOUT
     )
+}
+
+fn is_safe_method(method: &Method) -> bool {
+    *method == Method::GET || *method == Method::HEAD
 }
 
 fn parse_retry_after(headers: &reqwest::header::HeaderMap) -> Option<Duration> {
