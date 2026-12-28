@@ -6,8 +6,7 @@
 
 Async Rust client for SoundCloud's internal v2 API, the one used by the web
 player at `api-v2.soundcloud.com`. It provides typed resources, cursor
-pagination, authenticated actions, stream resolution and HLS parsing without
-requiring an official developer application.
+pagination, authenticated actions, stream resolution and HLS parsing.
 
 > SoundCloud does not document or support this API. It can change at any time.
 > This project is unofficial and not affiliated with SoundCloud.
@@ -25,7 +24,6 @@ requiring an official developer application.
   - [Account data](#account-data)
   - [Streaming audio](#streaming-audio)
   - [Raw requests](#raw-requests)
-- [Official API and uploads](#official-api-and-uploads)
 - [Errors and retries](#errors-and-retries)
 - [Feature flags](#feature-flags)
 - [Compatibility](#compatibility)
@@ -42,7 +40,6 @@ requiring an official developer application.
 | Actions | Playlist CRUD and reordering, likes, reposts, comments, track metadata updates, history management |
 | Media | Transcoding resolution, signed CDN URLs, progressive streams, HLS master and media playlists |
 | Auth | Explicit `client_id`, automatic `client_id` discovery and refresh, OAuth token rotation |
-| Official API | Optional OAuth 2.1 PKCE helpers and multipart audio uploads through `api.soundcloud.com` |
 | Extensibility | Typed transport plus `raw_request` for API routes without a wrapper |
 
 The client is built on [`reqwest`](https://crates.io/crates/reqwest) with
@@ -64,12 +61,6 @@ explicit credentials, no network discovery and no stream fetching:
 
 ```toml
 sc-rs-v2 = { git = "https://github.com/drawiks/sc-rs-v2", default-features = false }
-```
-
-To enable everything, including the optional official API helpers:
-
-```toml
-sc-rs-v2 = { git = "https://github.com/drawiks/sc-rs-v2", features = ["full"] }
 ```
 
 The minimum supported Rust version is **1.101**. Streaming examples also use
@@ -468,81 +459,6 @@ rejected. Pass query parameters separately. An empty successful response is
 returned as `Value::Null`. Request bodies are `serde_json::Value`; add
 `serde_json` to your dependencies when building raw payloads.
 
-## Official API and uploads
-
-Audio uploads use SoundCloud's documented public API with OAuth 2.1 and a
-registered application. This functionality ships separately behind the
-`official` feature and uses its own types.
-
-Create an authorization URL with PKCE, exchange the code, then refresh the
-single-use refresh token:
-
-```no_run
-use sc_rs_v2::official::{OfficialOAuth, PkceFlow};
-
-# async fn run() -> Result<(), Box<dyn std::error::Error>> {
-let oauth = OfficialOAuth::new("official-client-id", "official-client-secret")?;
-let flow = PkceFlow::generate();
-let authorization_url = flow.authorization_url(
-    "official-client-id",
-    "http://localhost:8080/callback",
-)?;
-println!("Open in a browser: {authorization_url}");
-
-// After the redirect, verify `state` and exchange the returned code.
-let token = oauth
-    .exchange_code(
-        "code-from-redirect",
-        "http://localhost:8080/callback",
-        flow.verifier(),
-    )
-    .await?;
-let refreshed = oauth
-    .refresh(token.refresh_token().ok_or("missing refresh token")?)
-    .await?;
-println!("access token expires in {:?} seconds", refreshed.expires_in());
-# Ok(())
-# }
-```
-
-`OfficialOAuth` also provides `client_credentials` for app-only public
-resources, using HTTP Basic authentication as required by SoundCloud. Token
-sets redact both tokens in `Debug` output.
-
-Upload an audio file held in memory:
-
-```no_run
-use sc_rs_v2::official::{OfficialClient, UploadTrack};
-
-# async fn run() -> Result<(), sc_rs_v2::Error> {
-let official = OfficialClient::new("official-access-token")?;
-let audio = std::fs::read("demo.mp3").map_err(|error| {
-    sc_rs_v2::Error::Media(error.to_string())
-})?;
-let upload = UploadTrack::new("Demo", "demo.mp3", audio)
-    .artist("The Artist")
-    .genre("Ambient")
-    .description("Recorded at home")
-    .tag_list("ambient demo")
-    .sharing("private")
-    .content_type("audio/mpeg");
-
-let created = official.upload_track(&upload).await?;
-println!("created track {}", created["id"]);
-# Ok(())
-# }
-```
-
-`UploadTrack` holds the audio bytes in memory, which is convenient for short
-recordings and previews. The official client does not retry uploads or token
-requests. For large files or production retry policies, use SoundCloud's
-upload API directly with the same token.
-
-The official helpers follow SoundCloud's documented OAuth 2.1 and upload
-contract. Their tests use a local mock server. A live call needs registered
-application credentials with the appropriate scopes and, for uploads, a user
-authorization-code token.
-
 ## Errors and retries
 
 All fallible methods return `sc_rs_v2::Result<T>`, an alias for
@@ -626,8 +542,6 @@ produce `Error::Decode`.
 |---|---|---|
 | `discover` | yes | `Client::discover`, custom discovery URLs, automatic refresh of a rotated client ID |
 | `media` | yes | Transcoding resolution, CDN streaming and HLS fetching |
-| `official` | no | Official OAuth 2.1 helpers and multipart uploads |
-| `full` | no | Enables `discover`, `media` and `official` |
 
 The HLS parser is always available as `sc_rs_v2::hls::HlsPlaylist`. Without
 `media`, track metadata still contains `Track::media` and
@@ -641,8 +555,8 @@ kinds are preserved, which keeps ordinary responses usable across minor
 server changes.
 
 Read methods and the core transport are covered by deterministic tests.
-Mutation routes, library collections and the official API helpers depend on
-contracts that can vary with account permissions and server deployments. See the
+Mutation routes and library collections depend on contracts that can vary
+with account permissions and server deployments. See the
 [compatibility matrix](https://github.com/drawiks/sc-rs-v2/blob/main/docs/COMPATIBILITY.md)
 for method-level details and known limitations.
 
@@ -650,7 +564,8 @@ Notable boundaries:
 
 - Follow and unfollow are not implemented because the web client signs those
   requests with a private value.
-- Audio uploads go through the official API, not the private v2 endpoints.
+- Audio uploads are not implemented: the private web upload uses a separate
+  signed, multi-step flow.
 - HLS keys and segments are exposed, but decryption and muxing are left to the
   audio player.
 - Private API OAuth tokens are supplied by the caller. The crate does not
@@ -668,7 +583,6 @@ src/
   pagination.rs   Page<T> and Paginator<T>
   media.rs        transcoding resolution, CDN streams, HLS fetching
   hls.rs          HLS playlist parser
-  official.rs     optional official OAuth and upload helpers
   api/            catalog, users/account, mutations, management
   models/         typed resources and IDs
 tests/            WireMock transport and contract tests
@@ -697,7 +611,6 @@ Feature matrix:
 cargo check --workspace --lib --no-default-features --locked
 cargo check --workspace --lib --no-default-features --features discover --locked
 cargo check --workspace --lib --no-default-features --features media --locked
-cargo check --workspace --lib --no-default-features --features official --locked
 ```
 
 The test suite is self-contained and uses WireMock. To try the example against

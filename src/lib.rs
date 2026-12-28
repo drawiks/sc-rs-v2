@@ -11,8 +11,6 @@ pub mod hls;
 #[cfg(feature = "media")]
 mod media;
 pub mod models;
-#[cfg(feature = "official")]
-pub mod official;
 pub mod pagination;
 mod transport;
 

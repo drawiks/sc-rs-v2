@@ -123,33 +123,14 @@ compatibility guarantee.
   me/followings/:id` with a private signature value computed in the browser.
   This crate does not reproduce that signing scheme. Reading followers and
   followings is supported.
-- **Audio upload through the private web API, artwork replacement,
+- **Audio upload, artwork replacement,
   profile/password/email changes and account deletion.** These are multi-step
-  or signed flows outside the private client. Uploads are available separately
-  through the optional `official` module.
+  or signed flows outside the current client scope.
 - **Realtime, ads, telemetry and payments.** No typed coverage.
 - **DRM, paid-tier restrictions, geo-blocking and private-content bypass.**
   Only resources available to the supplied account and region can be read.
 - **Automatic refresh of private API OAuth tokens.** The caller supplies and
-  rotates the token. `official::OfficialOAuth` manages tokens for the public
-  API only.
-
-## Official API (optional)
-
-The `official` feature is disabled by default. It provides:
-
-- `OfficialOAuth`: PKCE S256 flow generation, authorization URL construction,
-  authorization-code exchange, single-use refresh-token exchange and
-  client-credentials exchange.
-- `OfficialClient::upload_track`: multipart upload to the official `/tracks`
-  endpoint with `Authorization: OAuth <access token>`.
-- `UploadTrack`: title, optional artist, description, genre, tags and sharing
-  settings, filename, MIME type and in-memory audio bytes.
-
-The module follows SoundCloud's public OAuth 2.1 and upload documentation.
-Tests use a mock server. Live usage requires a registered application with
-the appropriate scopes, and uploads require a user authorization-code token.
-SoundCloud's rate limits and upload constraints apply.
+  rotates the token.
 
 ## Feature flags
 
@@ -157,8 +138,6 @@ SoundCloud's rate limits and upload constraints apply.
 |---|---|---|
 | `discover` | yes | `Client::discover`, `ClientBuilder::discovery_page`, automatic refresh of a rotated client ID |
 | `media` | yes | Transcoding resolution, CDN byte streams, HLS fetching |
-| `official` | no | `official::OfficialOAuth` and `official::OfficialClient` for the public API and uploads |
-| `full` | no | Enables `discover`, `media` and `official` |
 
 The HLS parser is always available as `sc_rs_v2::hls::HlsPlaylist`. Without
 `media`, response metadata still includes `Track::media` and

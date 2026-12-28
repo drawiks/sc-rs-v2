@@ -11,18 +11,14 @@ readme = "README.md"
 keywords = ["soundcloud", "api", "client", "music"]
 categories = ["api-bindings", "asynchronous"]
 authors = ["drawiks <147206917+drawiks@users.noreply.github.com>"]
-edition = "2024"
 
 [dependencies]
 bytes = "1"
-base64 = { version = "0.22", optional = true }
 futures-core = "0.3"
 futures-util = "0.3"
-rand = { version = "0.8", optional = true }
 reqwest = { version = "0.13.5", default-features = false, features = [
     "rustls",
     "json",
-    "form",
     "query",
     "stream",
     "http2",
@@ -30,11 +26,9 @@ reqwest = { version = "0.13.5", default-features = false, features = [
     "gzip",
     "brotli",
     "deflate",
-    "multipart",
 ] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-sha2 = { version = "0.10", optional = true }
 thiserror = "2"
 tokio = { version = "1", features = ["sync", "time"] }
 url = "2.5"
@@ -47,8 +41,6 @@ wiremock = "0.6.5"
 default = ["discover", "media"]
 discover = []
 media = []
-official = ["dep:base64", "dep:rand", "dep:sha2"]
-full = ["discover", "media", "official"]
 
 [package.metadata.docs.rs]
 all-features = true
