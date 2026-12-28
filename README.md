@@ -169,10 +169,14 @@ storage.
 
 ### Pagination
 
-Collection methods return a `Result<Paginator<'_, T>>`. Pages are fetched
-lazily. `next_href` is treated as an opaque URL: stale credentials are
-stripped, current credentials are added, and links pointing outside the
-configured API origin are rejected.
+Most cursor-paginated collection methods return a `Result<Paginator<'_, T>>`.
+Pages are fetched lazily. `next_href` is treated as an opaque URL: stale
+credentials are stripped, current credentials are added, and links pointing
+outside the configured API origin are rejected.
+
+`charts()` returns `ChartPage` instead of a `Paginator`: each item is a
+`ChartEntry { track, score }`, and the response carries the chart kind, genre,
+`last_updated` and optional `next_href`.
 
 ```no_run
 use sc_rs_v2::{Client, PageParams};
@@ -554,9 +558,9 @@ Response fields are typed, but new fields are ignored and unknown resource
 kinds are preserved, which keeps ordinary responses usable across minor
 server changes.
 
-Read methods and the core transport are covered by deterministic tests.
-Mutation routes and library collections depend on contracts that can vary
-with account permissions and server deployments. See the
+The transport, pagination, discovery, mutations and key catalog responses are
+covered by deterministic tests. Mutation routes and library collections depend
+on contracts that can vary with account permissions and server deployments. See the
 [compatibility matrix](https://github.com/drawiks/sc-rs-v2/blob/main/docs/COMPATIBILITY.md)
 for method-level details and known limitations.
 

@@ -2,7 +2,7 @@ use reqwest::Method;
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::models::{Comment, CommentId, Playlist, Resolved, Track, TrackId};
+use crate::models::{Comment, CommentId, Resolved, SystemPlaylist, Track, TrackId};
 use crate::pagination::Paginator;
 use crate::transport::RequestBody;
 
@@ -69,7 +69,7 @@ impl Client {
         .await
     }
 
-    pub async fn system_playlist(&self, urn: &str) -> Result<Playlist> {
+    pub async fn system_playlist(&self, urn: &str) -> Result<SystemPlaylist> {
         validate_urn(urn)?;
         let url = self.endpoint(&format!("/system-playlists/{urn}"))?;
         self.get_json(url, "system playlist").await

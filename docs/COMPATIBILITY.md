@@ -9,7 +9,7 @@ their request formats and deliberate gaps.
 
 | Label | Meaning |
 |---|---|
-| Typed | A typed wrapper, response model and request/response tests |
+| Typed | A typed wrapper and response model, covered by the crate's mock-server contract tests |
 | Experimental | A typed wrapper for a private write or newer collection endpoint; request details can vary by account, region or server deployment |
 | Raw only | No typed wrapper; use `Client::raw_request` |
 | Not supported | Intentionally outside the crate |
@@ -26,13 +26,13 @@ response decoding; they do not exercise SoundCloud's production servers.
 | Track interactions | `track_comments`, `track_likers`, `track_reposters`, `track_download_info` | Typed |
 | Playlists | `playlist`, `playlist_likers`, `playlist_reposters` | Typed |
 | Search | `search_all`, `search_tracks`, `search_users`, `search_albums`, `search_playlists` | Typed |
-| Discovery | `recent_tag_tracks`, `charts` | Typed |
+| Discovery | `recent_tag_tracks`, `charts` (`ChartPage` with `{track, score}` entries) | Typed |
 | Users | `user`, `user_tracks`, `user_top_tracks`, `user_albums`, `user_playlists`, `user_followers`, `user_followings` | Typed |
 | User activity | `user_likes`, `user_track_likes`, `user_comments`, `user_related_artists`, `user_featured_profiles`, `user_stream`, `user_reposts` | Typed |
 | Profiles | `user_web_profiles`, `user_emails` | Typed |
 | Comments | `comment` | Typed |
-| System playlists | `system_playlist` | Typed |
-| Pagination | `Paginator::next_page` for every collection above | Typed |
+| System playlists | `system_playlist` (`SystemPlaylist` with string URN id) | Typed |
+| Pagination | `Paginator::next_page` for cursor collections; `charts` returns `ChartPage` with `next_href` | Typed |
 
 `user_emails` requires an OAuth token. Other user reads attach the configured
 token automatically and may return private or personalized data.

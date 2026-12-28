@@ -1,4 +1,6 @@
-use sc_rs_v2::{Client, Error, Method, PageParams, Playlist, Resolved, RetryPolicy, UpdateTrack};
+use sc_rs_v2::{
+    Client, Error, Method, PageParams, Resolved, RetryPolicy, SystemPlaylist, UpdateTrack,
+};
 use serde_json::{Value, json};
 use wiremock::matchers::{method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -158,15 +160,32 @@ async fn fetches_single_comments_and_system_playlists() {
     Mock::given(method("GET"))
         .and(path("/system-playlists/charts-top"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
-            "id": 300, "kind": "system-playlist", "title": "Top", "tracks": []
+            "id": "soundcloud:system-playlists:charts-top",
+            "urn": "soundcloud:system-playlists:charts-top",
+            "kind": "system-playlist",
+            "title": "Top",
+            "permalink": "charts-top",
+            "permalink_url": "https://soundcloud.com/discover/sets/charts-top",
+            "playlist_type": "CHARTS",
+            "likes_count": 12,
+            "is_public": true,
+            "seed": {"urn": "soundcloud:users:1", "permalink": "/soundcloud"},
+            "user": {"id": 1, "username": "SoundCloud"},
+            "tracks": [
+                {"id": 10, "kind": "track", "monetization_model": "NOT_APPLICABLE", "policy": "ALLOW"}
+            ]
         })))
         .expect(1)
         .mount(&server)
         .await;
     let client = client(&server);
     assert_eq!(client.comment(12u64).await.unwrap().body, "hello");
-    let playlist: Playlist = client.system_playlist("charts-top").await.unwrap();
-    assert_eq!(playlist.id.0, 300);
+    let playlist: SystemPlaylist = client.system_playlist("charts-top").await.unwrap();
+    assert_eq!(playlist.id, "soundcloud:system-playlists:charts-top");
+    assert_eq!(playlist.title, "Top");
+    assert_eq!(playlist.likes_count, Some(12));
+    assert_eq!(playlist.tracks[0].id.0, 10);
+    assert_eq!(playlist.user.unwrap().id.0, 1);
     assert!(matches!(
         client.system_playlist("../users").await,
         Err(Error::Config(_))

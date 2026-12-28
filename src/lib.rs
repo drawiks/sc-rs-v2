@@ -22,8 +22,9 @@ pub use error::{ApiError, Error, Result};
 #[cfg(feature = "media")]
 pub use media::{ByteStream, ResolvedStream};
 pub use models::{
-    Badges, Comment, CommentId, Conversation, DownloadInfo, Format, HistoryItem, LikeItem, Media,
-    Message, Playlist, PlaylistId, PublisherMetadata, Reposted, Resolved, StreamItem, Track,
-    TrackId, Transcoding, User, UserEmail, UserId, Visual, Visuals, WebProfile,
+    Badges, ChartEntry, ChartPage, Comment, CommentId, Conversation, DownloadInfo, Format,
+    HistoryItem, LikeItem, Media, Message, Playlist, PlaylistId, PublisherMetadata, Reposted,
+    Resolved, StreamItem, SystemPlaylist, Track, TrackId, Transcoding, User, UserEmail, UserId,
+    Visual, Visuals, WebProfile,
 };
 pub use reqwest::Method;

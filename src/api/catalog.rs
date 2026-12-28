@@ -2,7 +2,9 @@ use reqwest::{Method, Url};
 
 use crate::client::Client;
 use crate::error::{Error, Result};
-use crate::models::{Comment, DownloadInfo, Playlist, PlaylistId, Resolved, Track, TrackId, User};
+use crate::models::{
+    ChartPage, Comment, DownloadInfo, Playlist, PlaylistId, Resolved, Track, TrackId, User,
+};
 use crate::pagination::{Page, Paginator};
 use crate::transport::RequestBody;
 
@@ -19,8 +21,8 @@ pub struct ChartParams {
 impl Default for ChartParams {
     fn default() -> Self {
         Self {
-            kind: "top".into(),
-            genre: None,
+            kind: "trending".into(),
+            genre: Some("soundcloud:genres:all-music".into()),
             limit: None,
             offset: None,
         }
@@ -278,7 +280,7 @@ impl Client {
         Ok(self.paginate(url))
     }
 
-    pub async fn charts(&self, params: &ChartParams) -> Result<Page<Track>> {
+    pub async fn charts(&self, params: &ChartParams) -> Result<ChartPage> {
         let mut url = self.endpoint("/charts")?;
         {
             let mut query = url.query_pairs_mut();
